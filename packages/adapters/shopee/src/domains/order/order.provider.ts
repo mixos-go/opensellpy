@@ -11,7 +11,7 @@ import type { ApiCallSpec, ShopeeConnector } from '@mixos-go/shopee-sdk'
 import { callRaw } from '../../client/request.js'
 import { mapShopeeError } from '../../errors/shopee-error.mapper.js'
 import { fromShopeeOrder, type RawOrder } from './order.mapper.js'
-import { toShopeeListOrdersParams } from './order.params-mapper.js'
+import { encodeOrderCursor, toShopeeListOrdersParams } from './order.params-mapper.js'
 
 const ORDER_LIST_SPEC: ApiCallSpec = {
   method: 'GET',
@@ -55,6 +55,7 @@ const SHIP_ORDER_SPEC: ApiCallSpec = {
 interface RawOrderListResponse {
   order_list?: RawOrder[]
   more?: boolean
+  next_cursor?: string
 }
 
 interface RawOrderDetailResponse {
@@ -77,6 +78,9 @@ export class ShopeeOrderProvider implements IOrderProvider {
 
   async listOrders(params: ListOrdersParams): Promise<PaginatedResult<Order>> {
     try {
+      if (params.page > 1 && params.cursor === undefined) {
+        throw new ValidationError('page > 1 butuh cursor dari halaman sebelumnya', { platform: 'shopee' })
+      }
       const client = await this.connector.getClient(this.shopId)
       const shopeeParams = toShopeeListOrdersParams(params)
       const res = await callRaw<RawOrderListResponse>(client, ORDER_LIST_SPEC, {
@@ -86,12 +90,22 @@ export class ShopeeOrderProvider implements IOrderProvider {
           : {}),
       })
       const items = (res.order_list ?? []).map(fromShopeeOrder)
+      const token = res.next_cursor
+      const nextCursor =
+        res.more === true && token !== undefined && token !== ''
+          ? encodeOrderCursor({
+              from: Number(shopeeParams['time_from']),
+              to: Number(shopeeParams['time_to']),
+              token,
+            })
+          : undefined
       return {
         items,
         total: items.length,
         page: params.page,
         limit: params.limit,
-        hasNext: res.more === true,
+        hasNext: nextCursor !== undefined,
+        ...(nextCursor !== undefined ? { nextCursor } : {}),
       }
     } catch (err: unknown) {
       throw mapShopeeError(err, 'shopee')

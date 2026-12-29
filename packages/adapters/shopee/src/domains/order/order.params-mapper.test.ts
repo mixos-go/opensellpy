@@ -25,3 +25,14 @@ test('toShopeeListOrdersParams override window updatedFrom/updatedTo', () => {
   assert.equal(params['time_from'], 1700000000)
   assert.equal(params['time_to'], 1700000500)
 })
+
+test('toShopeeListOrdersParams memakai jendela waktu dan token dari cursor', () => {
+  const params = toShopeeListOrdersParams({ page: 2, limit: 10, cursor: '100:200:abc:def=' })
+  assert.equal(params['time_from'], 100)
+  assert.equal(params['time_to'], 200)
+  assert.equal(params['cursor'], 'abc:def=')
+})
+
+test('toShopeeListOrdersParams menolak cursor rusak', () => {
+  assert.throws(() => toShopeeListOrdersParams({ page: 2, limit: 10, cursor: 'rusak' }))
+})

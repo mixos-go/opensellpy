@@ -11,7 +11,7 @@ import type { ApiCallSpec, TikTokShopConnector } from '@mixos-go/tiktok-shop-sdk
 import { callRaw } from '../../client/request.js'
 import { mapTiktokError } from '../../errors/tiktok-error.mapper.js'
 import { fromTiktokOrder, type RawTiktokOrder } from './order.mapper.js'
-import { toTiktokSearchOrdersParams } from './order.params-mapper.js'
+import { encodeOrderCursor, toTiktokSearchOrdersParams } from './order.params-mapper.js'
 
 const ORDER_SEARCH_SPEC: ApiCallSpec = {
   method: 'POST',
@@ -72,19 +72,33 @@ export class TiktokOrderProvider implements IOrderProvider {
 
   async listOrders(params: ListOrdersParams): Promise<PaginatedResult<Order>> {
     try {
+      if (params.page > 1 && params.cursor === undefined) {
+        throw new ValidationError('page > 1 butuh cursor dari halaman sebelumnya', { platform: 'tts' })
+      }
       const client = await this.connector.getClient(this.shopId)
+      const tiktokParams = toTiktokSearchOrdersParams(params)
       const res = await callRaw<RawOrderSearchResponse>(
         client,
         ORDER_SEARCH_SPEC,
-        toTiktokSearchOrdersParams(params),
+        tiktokParams,
       )
       const items = (res.orders ?? []).map(fromTiktokOrder)
+      const token = res.next_page_token
+      const nextCursor =
+        token !== undefined && token !== ''
+          ? encodeOrderCursor({
+              from: Number(tiktokParams['create_time_ge']),
+              to: Number(tiktokParams['create_time_lt']),
+              token,
+            })
+          : undefined
       return {
         items,
         total: items.length,
         page: params.page,
         limit: params.limit,
-        hasNext: res.next_page_token !== undefined && res.next_page_token !== '',
+        hasNext: nextCursor !== undefined,
+        ...(nextCursor !== undefined ? { nextCursor } : {}),
       }
     } catch (err: unknown) {
       throw mapTiktokError(err, 'tts')

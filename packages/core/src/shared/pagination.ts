@@ -9,4 +9,6 @@ export interface PaginatedResult<T> {
   page: number
   limit: number
   hasNext: boolean
+  /** Cursor buram untuk halaman berikutnya. Kirim balik apa adanya. */
+  nextCursor?: string
 }

@@ -25,3 +25,14 @@ test('toTiktokSearchOrdersParams override window updatedFrom/updatedTo', () => {
   assert.equal(params['create_time_ge'], 1700000000)
   assert.equal(params['create_time_lt'], 1700000500)
 })
+
+test('toTiktokSearchOrdersParams memakai jendela waktu dan token dari cursor', () => {
+  const params = toTiktokSearchOrdersParams({ page: 2, limit: 10, cursor: '100:200:abc:def=' })
+  assert.equal(params['create_time_ge'], 100)
+  assert.equal(params['create_time_lt'], 200)
+  assert.equal(params['page_token'], 'abc:def=')
+})
+
+test('toTiktokSearchOrdersParams menolak cursor rusak', () => {
+  assert.throws(() => toTiktokSearchOrdersParams({ page: 2, limit: 10, cursor: 'rusak' }))
+})
