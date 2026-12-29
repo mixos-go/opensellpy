@@ -87,8 +87,9 @@ export class TiktokOrderProvider implements IOrderProvider {
       const nextCursor =
         token !== undefined && token !== ''
           ? encodeOrderCursor({
-              from: Number(tiktokParams['create_time_ge']),
-              to: Number(tiktokParams['create_time_lt']),
+              byUpdate: tiktokParams['update_time_ge'] !== undefined,
+              from: Number(tiktokParams['update_time_ge'] ?? tiktokParams['create_time_ge']),
+              to: Number(tiktokParams['update_time_lt'] ?? tiktokParams['create_time_lt']),
               token,
             })
           : undefined

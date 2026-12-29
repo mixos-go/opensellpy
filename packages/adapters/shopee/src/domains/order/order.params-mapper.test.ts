@@ -22,12 +22,13 @@ test('toShopeeListOrdersParams status failed → order_status tidak didukung, di
 
 test('toShopeeListOrdersParams override window updatedFrom/updatedTo', () => {
   const params = toShopeeListOrdersParams({ page: 1, limit: 10, updatedFrom: 1700000000, updatedTo: 1700000500 })
+  assert.equal(params['time_range_field'], 'update_time')
   assert.equal(params['time_from'], 1700000000)
   assert.equal(params['time_to'], 1700000500)
 })
 
 test('toShopeeListOrdersParams memakai jendela waktu dan token dari cursor', () => {
-  const params = toShopeeListOrdersParams({ page: 2, limit: 10, cursor: '100:200:abc:def=' })
+  const params = toShopeeListOrdersParams({ page: 2, limit: 10, cursor: 'u:100:200:abc:def=' })
   assert.equal(params['time_from'], 100)
   assert.equal(params['time_to'], 200)
   assert.equal(params['cursor'], 'abc:def=')

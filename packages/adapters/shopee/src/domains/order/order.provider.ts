@@ -94,6 +94,7 @@ export class ShopeeOrderProvider implements IOrderProvider {
       const nextCursor =
         res.more === true && token !== undefined && token !== ''
           ? encodeOrderCursor({
+              byUpdate: shopeeParams['time_range_field'] === 'update_time',
               from: Number(shopeeParams['time_from']),
               to: Number(shopeeParams['time_to']),
               token,

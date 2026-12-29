@@ -47,7 +47,7 @@ export interface ListOrdersParams extends PaginationParams {
   status?: OrderStatus
   /** Dari `nextCursor` halaman sebelumnya. Filter `status` harus tetap sama. */
   cursor?: string
-  /** Epoch detik — window awal berdasarkan create/update order. Opsional; tanpa nilai, platform memakai default (Shopee: 15 hari maksimum didukung API). */
+  /** Epoch detik. Jika `updatedFrom`/`updatedTo` diisi, filter memakai waktu update order. */
   updatedFrom?: number
   /** Epoch detik — window akhir. Opsional; tanpa nilai, platform memakai "sekarang". */
   updatedTo?: number
